@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b4ea2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="mObywatel">
+<meta name="mobile-web-app-capable" content="yes">
+<title>mObywatel</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"mObywatel","short_name":"mObywatel","start_url":".","display":"standalone","background_color":"%23f2f5f9","theme_color":"%230b4ea2","orientation":"portrait"}'>
+<style>
+  :root{
+    --bg:#f2f5f9; --surface:#fff; --ink:#1a1f2b; --muted:#5a6475;
+    --line:#dce3ec; --accent:#0b4ea2; --accent-soft:#e7eef8;
+    --ok:#1e8e3e; --danger:#c0392b; --radius:14px;
+    --shadow:0 4px 18px rgba(16,24,40,.08);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:var(--font);background:var(--bg);color:var(--ink);
+    display:flex;justify-content:center;min-height:100vh;
+  }
+  .app{
+    width:100%;max-width:430px;background:var(--bg);
+    display:flex;flex-direction:column;position:relative;overflow:hidden;
+    min-height:100vh;
+  }
+
+  /* ---------- FLAGA ANIMOWANA ---------- */
+  .flag{width:100%;height:100%;display:block;position:relative}
+  .flag .white{fill:#fff;animation:flagWave 2.8s ease-in-out infinite}
+  .flag .red{fill:#d4213d;animation:flagWave 2.8s ease-in-out infinite reverse}
+  .flag .shine{
+    position:absolute;inset:0;
+    background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 48%,transparent 62%);
+    animation:flagShine 3.4s linear infinite;pointer-events:none;
+  }
+  @keyframes flagWave{
+    0%,100%{transform:skewY(0deg) translateY(0)}
+    25%{transform:skewY(-2.2deg) translateY(-1.5px)}
+    50%{transform:skewY(1.6deg) translateY(1px)}
+    75%{transform:skewY(-1deg) translateY(-.6px)}
+  }
+  @keyframes flagShine{0%{transform:translateX(-120%)}60%{transform:translateX(120%)}100%{transform:translateX(120%)}}
+
+  /* ---------- FORMULARZ (SETUP) ---------- */
+  .setup{
+    position:absolute;inset:0;z-index:60;background:var(--bg);
+    display:flex;flex-direction:column;overflow-y:auto;
+    transition:opacity .4s ease, visibility .4s;
+  }
+  .setup.hidden{opacity:0;visibility:hidden;pointer-events:none}
+  .setup-header{
+    padding:18px;background:linear-gradient(135deg,#0a3d7a,#0b4ea2 60%,#1565c0);
+    color:#fff;display:flex;align-items:center;gap:12px;
+  }
+  .setup-header .mini-flag{width:38px;height:26px;border-radius:3px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  .setup-header h1{font-size:17px;font-weight:700}
+  .setup-header p{font-size:11px;opacity:.85;margin-top:2px}
+  .setup-body{padding:16px;display:flex;flex-direction:column;gap:14px;flex:1}
+
+  .photo-upload{
+    display:flex;align-items:center;gap:14px;
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);
+  }
+  .photo-preview{
+    width:78px;height:100px;border-radius:8px;
+    background:var(--accent-soft);
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;flex-shrink:0;
+    border:1px dashed var(--line);
+    position:relative;
+  }
+  .photo-preview img{width:100%;height:100%;object-fit:cover}
+  .photo-preview .ph-icon{width:32px;height:32px;stroke:var(--muted);fill:none;stroke-width:1.5}
+  .photo-info{flex:1;min-width:0}
+  .photo-info label{
+    display:block;font-size:13px;font-weight:600;margin-bottom:4px;
+  }
+  .photo-info .hint{font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:8px}
+  .photo-info button{
+    padding:8px 14px;background:var(--accent);color:#fff;border:none;
+    border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;
+  }
+  input[type=file]{display:none}
+
+  .field-group{
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .field-group-title{
+    font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+    color:var(--muted);margin-bottom:2px;
+  }
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:12px;color:var(--muted);font-weight:500}
+  .field input{
+    padding:11px 12px;border:1px solid var(--line);border-radius:9px;
+    font-size:14px;font-family:var(--font);background:var(--bg);
+    color:var(--ink);width:100%;
+  }
+  .field input:focus{outline:none;border-color:var(--accent);background:#fff}
+  .field-row{display:flex;gap:10px}
+  .field-row .field{flex:1}
+  .field .sub{font-size:10px;color:var(--muted);margin-top:2px}
+
+  .btn-primary{
+    padding:15px;background:var(--accent);color:#fff;border:none;
+    border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;
+    box-shadow:0 6px 18px rgba(11,78,162,.3);
+  }
+  .btn-primary:active{transform:translateY(1px)}
+  .btn-secondary{
+    padding:12px;background:transparent;color:var(--accent);border:1.5px solid var(--accent);
+    border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;
+  }
+  .setup-bottom{padding:16px;display:flex;flex-direction:column;gap:8px}
+
+  /* ---------- NAGŁÓWEK APP ---------- */
+  header.app-header{
+    padding:14px 18px 10px;display:flex;align-items:center;
+    justify-content:space-between;background:var(--bg);position:relative;z-index:10;
+  }
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .mini-flag{width:34px;height:23px;border-radius:3px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.12);position:relative}
+  .brand h1{font-size:17px;font-weight:700}
+  .header-btn{
+    width:38px;height:38px;border-radius:10px;background:var(--surface);
+    border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .header-btn svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- TREŚĆ ---------- */
+  main{flex:1;overflow-y:auto;padding:6px 14px 90px;scrollbar-width:none}
+  main::-webkit-scrollbar{display:none}
+  .section-label{
+    font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;
+    color:var(--muted);margin:14px 4px 8px;
+  }
+
+  /* ---------- KARTY DOKUMENTÓW ---------- */
+  .carousel{display:flex;flex-direction:column;gap:14px}
+  .doc-card{
+    position:relative;border-radius:var(--radius);overflow:hidden;
+    box-shadow:var(--shadow);min-height:172px;padding:16px 18px;
+    color:#fff;cursor:pointer;transition:transform .18s ease;isolation:isolate;
+  }
+  .doc-card:active{transform:scale(.985)}
+  .doc-card .guilloche{
+    position:absolute;inset:0;z-index:-1;opacity:.22;
+    background:
+      repeating-linear-gradient(38deg,transparent 0 7px,rgba(255,255,255,.6) 7px 8px),
+      repeating-linear-gradient(-38deg,transparent 0 11px,rgba(255,255,255,.35) 11px 12px);
+    mix-blend-mode:screen;
+  }
+  .doc-card .card-bg{position:absolute;inset:0;z-index:-2}
+  .doc-card.id .card-bg{background:radial-gradient(circle at 82% 18%,rgba(255,255,255,.18) 0 62px,transparent 63px),linear-gradient(135deg,#0a3d7a,#0b4ea2 45%,#1565c0)}
+  .doc-card.dl .card-bg{background:radial-gradient(circle at 82% 18%,rgba(255,255,255,.16) 0 62px,transparent 63px),linear-gradient(135deg,#5b2a86,#7b3fa0 50%,#9b59b6)}
+  .doc-card.student .card-bg{background:radial-gradient(circle at 82% 18%,rgba(255,255,255,.16) 0 62px,transparent 63px),linear-gradient(135deg,#0d5c4a,#0f766e 50%,#14b8a6)}
+  .doc-card .card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+  .doc-card .card-top .label{font-size:11px;letter-spacing:.5px;text-transform:uppercase;opacity:.85;font-weight:600}
+  .doc-card .card-top .valid{font-size:10px;font-weight:700;background:rgba(30,142,62,.9);padding:3px 7px;border-radius:99px}
+  .doc-card h2{font-size:19px;font-weight:700;margin-bottom:14px}
+  .doc-card .card-photo{
+    position:absolute;right:18px;top:52px;
+    width:64px;height:82px;border-radius:6px;overflow:hidden;
+    border:2px solid rgba(255,255,255,.5);box-shadow:0 3px 10px rgba(0,0,0,.25);
+    background:rgba(255,255,255,.15);
+  }
+  .doc-card .card-photo img{width:100%;height:100%;object-fit:cover}
+  .doc-card .card-photo .ph-empty{
+    width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  }
+  .doc-card .card-photo .ph-empty svg{width:30px;height:30px;stroke:rgba(255,255,255,.6);fill:none;stroke-width:1.5}
+  .doc-card .row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;opacity:.94;padding-right:78px}
+  .doc-card .row .k{opacity:.7}
+  .doc-card .row .v{font-weight:600}
+  .doc-card .holo{
+    position:absolute;right:16px;bottom:14px;width:46px;height:46px;border-radius:50%;
+    background:conic-gradient(from 0deg,#c9a227,#e8d48a,#b8860b,#f5e6a8,#c9a227);
+    box-shadow:0 0 14px rgba(255,215,0,.45),inset 0 0 8px rgba(255,255,255,.6);
+    display:flex;align-items:center;justify-content:center;
+    animation:holoShift 6s linear infinite;
+  }
+  .doc-card .holo svg{width:28px;height:28px;fill:#5a4300}
+  @keyframes holoShift{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(360deg)}}
+  .doc-card .watermark{
+    position:absolute;right:-6px;top:50%;transform:translateY(-50%);
+    font-size:64px;font-weight:800;letter-spacing:-2px;
+    color:rgba(255,255,255,.07);pointer-events:none;user-select:none;
+  }
+
+  /* ---------- DOLNA NAWIGACJA ---------- */
+  nav.bottom{
+    position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+    width:100%;max-width:430px;background:rgba(255,255,255,.92);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);display:flex;justify-content:space-around;
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:40;
+  }
+  nav.bottom button{
+    flex:1;background:none;border:none;display:flex;flex-direction:column;
+    align-items:center;gap:3px;font-size:10px;font-weight:500;color:var(--muted);
+    cursor:pointer;padding:4px 0;
+  }
+  nav.bottom button.active{color:var(--accent)}
+  nav.bottom button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- WIDOK SZCZEGÓŁÓW ---------- */
+  .detail-view{display:none;padding:4px 0 20px}
+  .detail-view.open{display:block}
+  .carousel.hidden{display:none}
+  .detail-back{
+    display:inline-flex;align-items:center;gap:6px;background:none;border:none;
+    color:var(--accent);font-size:14px;font-weight:600;cursor:pointer;padding:6px 0;margin-bottom:8px;
+  }
+  .detail-back svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .big-doc{border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);background:var(--surface)}
+  .big-doc .doc-header{position:relative;padding:18px;color:#fff;min-height:150px;overflow:hidden;isolation:isolate}
+  .big-doc .doc-header .bg{position:absolute;inset:0;z-index:-2}
+  .big-doc.id .doc-header .bg{background:linear-gradient(135deg,#0a3d7a,#0b4ea2 55%,#1565c0)}
+  .big-doc.dl .doc-header .bg{background:linear-gradient(135deg,#5b2a86,#7b3fa0 55%,#9b59b6)}
+  .big-doc.student .doc-header .bg{background:linear-gradient(135deg,#0d5c4a,#0f766e 55%,#14b8a6)}
+  .big-doc .doc-header .guilloche{
+    position:absolute;inset:0;z-index:-1;opacity:.22;
+    background:repeating-linear-gradient(38deg,transparent 0 7px,rgba(255,255,255,.6) 7px 8px),repeating-linear-gradient(-38deg,transparent 0 11px,rgba(255,255,255,.35) 11px 12px);
+  }
+  .big-doc .doc-header .flag-badge{
+    position:absolute;right:16px;top:16px;width:52px;height:35px;border-radius:4px;
+    overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.25);z-index:2;
+  }
+  .big-doc .doc-header h2{font-size:20px;font-weight:700;margin-bottom:10px;position:relative;z-index:2}
+  .big-doc .doc-header .sub{font-size:12px;opacity:.85;position:relative;z-index:2}
+  .big-doc .doc-header .big-photo{
+    position:absolute;right:18px;bottom:18px;
+    width:74px;height:94px;border-radius:6px;overflow:hidden;
+    border:2px solid rgba(255,255,255,.6);box-shadow:0 3px 10px rgba(0,0,0,.3);
+    z-index:3;background:rgba(255,255,255,.15);
+  }
+  .big-doc .doc-header .big-photo img{width:100%;height:100%;object-fit:cover}
+  .big-doc .doc-header .big-photo .ph-empty{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+  .big-doc .doc-header .big-photo .ph-empty svg{width:36px;height:36px;stroke:rgba(255,255,255,.6);fill:none;stroke-width:1.5}
+  .big-doc .doc-body{padding:16px 18px 18px}
+  .big-doc .row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .big-doc .row:last-child{border-bottom:none}
+  .big-doc .row .k{color:var(--muted)}
+  .big-doc .row .v{font-weight:600;text-align:right}
+  .qr-box{
+    margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:8px;
+    padding:16px;background:var(--bg);border-radius:12px;
+  }
+  .qr-box canvas{background:#fff;padding:8px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .qr-box .qr-code-text{font-size:15px;font-weight:700;letter-spacing:4px;color:var(--ink)}
+
+  /* ---------- TRYB CIEMNY ---------- */
+  @media (prefers-color-scheme: dark){
+    :root{--bg:#0e1116;--surface:#161b22;--ink:#e6edf3;--muted:#8b949e;--line:#30363d;--accent-soft:#1c2a3a}
+    nav.bottom{background:rgba(22,27,34,.92)}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ========== FORMULARZ ========== -->
+  <div class="setup" id="setup">
+    <div class="setup-header">
+      <div class="mini-flag">
+        <svg class="flag" viewBox="0 0 38 26" preserveAspectRatio="none">
+          <rect class="white" x="0" y="0" width="38" height="13"/>
+          <rect class="red" x="0" y="13" width="38" height="13"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Generator mObywatela</h1>
+        <p>Wypełnij dane raz — trafią do wszystkich dokumentów</p>
+      </div>
+    </div>
+
+    <div class="setup-body">
+
+      <!-- ZDJĘCIE -->
+      <div class="photo-upload">
+        <div class="photo-preview" id="photoPreview">
+          <svg class="ph-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><circle cx="17.5" cy="8.5" r=".8" fill="currentColor"/></svg>
+        </div>
+        <div class="photo-info">
+          <label>Zdjęcie do dokumentu</label>
+          <div class="hint">Wybierz zdjęcie z galerii. Zostanie przycięte proporcjonalnie.</div>
+          <button type="button" id="pickPhoto">Wybierz zdjęcie</button>
+          <input type="file" id="photoInput" accept="image/*">
+        </div>
+      </div>
+
+      <!-- DANE OSOBOWE -->
+      <div class="field-group">
+        <div class="field-group-title">Dane osobowe</div>
+        <div class="field-row">
+          <div class="field">
+            <label>Imię</label>
+            <input type="text" id="f-name" placeholder="JAN">
+          </div>
+          <div class="field">
+            <label>Nazwisko</label>
+            <input type="text" id="f-surname" placeholder="KOWALSKI">
+          </div>
+        </div>
+        <div class="field">
+          <label>PESEL</label>
+          <input type="text" id="f-pesel" placeholder="90010112345" maxlength="11" inputmode="numeric">
+          <div class="sub">Data urodzenia i płeć wyliczą się automatycznie z PESEL</div>
+        </div>
+      </div>
+
+      <!-- mDOWÓD -->
+      <div class="field-group">
+        <div class="field-group-title">mDowód</div>
+        <div class="field-row">
+          <div class="field">
+            <label>Seria i numer</label>
+            <input type="text" id="f-idNumber" placeholder="ABC 123456">
+          </div>
+          <div class="field">
+            <label>Ważny do</label>
+            <input type="text" id="f-idExp" placeholder="01.01.2030">
+          </div>
+        </div>
+      </div>
+
+      <!-- PRAWO JAZDY -->
+      <div class="field-group">
+        <div class="field-group-title">mPrawo jazdy</div>
+        <div class="field-row">
+          <div class="field">
+            <label>Nr dokumentu</label>
+            <input type="text" id="f-dlNumber" placeholder="12345/20/1234">
+          </div>
+          <div class="field">
+            <label>Kategorie</label>
+            <input type="text" id="f-dlCat" placeholder="B">
+          </div>
+        </div>
+        <div class="field">
+          <label>Ważne do</label>
+          <input type="text" id="f-dlExp" placeholder="01.01.2030">
+        </div>
+      </div>
+
+      <!-- LEGITYMACJA -->
+      <div class="field-group">
+        <div class="field-group-title">mLegitymacja studencka</div>
+        <div class="field-row">
+          <div class="field">
+            <label>Numer</label>
+            <input type="text" id="f-stNumber" placeholder="123456">
+          </div>
+          <div class="field">
+            <label>Ważna do</label>
+            <input type="text" id="f-stExp" placeholder="30.09.2027">
+          </div>
+        </div>
+        <div class="field">
+          <label>Uczelnia</label>
+          <input type="text" id="f-stUni" placeholder="Uniwersytet Warszawski">
+        </div>
+      </div>
+
+    </div>
+
+    <div class="setup-bottom">
+      <button class="btn-primary" id="generateBtn">Wygeneruj mObywatela</button>
+      <button class="btn-secondary" id="clearBtn">Wyczyść dane</button>
+    </div>
+  </div>
+
+  <!-- ========== APP ========== -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="mini-flag">
+        <svg class="flag" viewBox="0 0 34 23" preserveAspectRatio="none">
+          <rect class="white" x="0" y="0" width="34" height="11.5"/>
+          <rect class="red" x="0" y="11.5" width="34" height="11.5"/>
+        </svg>
+      </div>
+      <h1>mObywatel</h1>
+    </div>
+    <button class="header-btn" id="editBtn" aria-label="Edytuj dane">
+      <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <div class="section-label">Dokumenty</div>
+
+    <!-- KARUZELA -->
+    <div class="carousel" id="carousel">
+      <div class="doc-card id" data-doc="id">
+        <div class="card-bg"></div><div class="guilloche"></div>
+        <div class="watermark">RP</div>
+        <div class="card-top"><span class="label">Dokument tożsamości</span><span class="valid">Ważny</span></div>
+        <h2>mDowód</h2>
+        <div class="card-photo" data-photo-slot></div>
+        <div class="row"><span class="k">Nazwisko</span><span class="v" data-field="surname">—</span></div>
+        <div class="row"><span class="k">Imię</span><span class="v" data-field="name">—</span></div>
+        <div class="row"><span class="k">Seria i numer</span><span class="v" data-field="idNumber">—</span></div>
+        <div class="holo"><svg viewBox="0 0 24 24"><path d="M12 2 4 7v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7l-8-5z"/></svg></div>
+      </div>
+
+      <div class="doc-card dl" data-doc="dl">
+        <div class="card-bg"></div><div class="guilloche"></div>
+        <div class="watermark">RP</div>
+        <div class="card-top"><span class="label">Prawo jazdy</span><span class="valid">Ważny</span></div>
+        <h2>mPrawo jazdy</h2>
+        <div class="card-photo" data-photo-slot></div>
+        <div class="row"><span class="k">Nazwisko</span><span class="v" data-field="surname">—</span></div>
+        <div class="row"><span class="k">Imię</span><span class="v" data-field="name">—</span></div>
+        <div class="row"><span class="k">Kategorie</span><span class="v" data-field="dlCat">—</span></div>
+        <div class="holo"><svg viewBox="0 0 24 24"><path d="M12 2 4 7v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7l-8-5z"/></svg></div>
+      </div>
+
+      <div class="doc-card student" data-doc="student">
+        <div class="card-bg"></div><div class="guilloche"></div>
+        <div class="watermark">RP</div>
+        <div class="card-top"><span class="label">Legitymacja</span><span class="valid">Ważny</span></div>
+        <h2>mLegitymacja studencka</h2>
+        <div class="card-photo" data-photo-slot></div>
+        <div class="row"><span class="k">Nazwisko</span><span class="v" data-field="surname">—</span></div>
+        <div class="row"><span class="k">Imię</span><span class="v" data-field="name">—</span></div>
+        <div class="row"><span class="k">Numer</span><span class="v" data-field="stNumber">—</span></div>
+        <div class="holo"><svg viewBox="0 0 24 24"><path d="M12 2 4 7v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7l-8-5z"/></svg></div>
+      </div>
+    </div>
+
+    <!-- SZCZEGÓŁY -->
+    <div class="detail-view" id="detailView">
+      <button class="detail-back" id="detailBack">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        Wróć do dokumentów
+      </button>
+      <div class="big-doc" id="bigDoc">
+        <div class="doc-header">
+          <div class="bg"></div><div class="guilloche"></div>
+          <div class="flag-badge">
+            <svg class="flag" viewBox="0 0 52 35" preserveAspectRatio="none">
+              <rect class="white" x="0" y="0" width="52" height="17.5"/>
+              <rect class="red" x="0" y="17.5" width="52" height="17.5"/>
+            </svg>
+          </div>
+          <h2 id="detailTitle">mDowód</h2>
+          <div class="sub">Dokument ważny · Rzeczpospolita Polska</div>
+          <div class="big-photo" id="detailPhoto"></div>
+        </div>
+        <div class="doc-body" id="detailBody"></div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="bottom">
+    <button class="active" data-nav="docs">
+      <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+      Dokumenty
+    </button>
+    <button data-nav="services">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      Usługi
+    </button>
+    <button data-nav="cases">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16v13H4z"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
+      Twoje sprawy
+    </button>
+    <button data-nav="more">
+      <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></svg>
+      Więcej
+    </button>
+  </nav>
+</div>
+
+<script>
+// ============================================================
+//  STAN
+// ============================================================
+let DATA = {};
+let PHOTO = null; // dataURL
+
+const STORAGE_KEY = 'mobywatel_data_v1';
+
+// ============================================================
+//  PESEL → DATA URODZENIA + PŁEĆ
+// ============================================================
+function decodePesel(pesel){
+  if(!/^\d{11}$/.test(pesel)) return null;
+  const yy = parseInt(pesel.substr(0,2),10);
+  const mmRaw = parseInt(pesel.substr(2,2),10);
+  const dd = parseInt(pesel.substr(4,2),10);
+  let century, month;
+  if(mmRaw >= 1 && mmRaw <= 12){ century = 1900; month = mmRaw; }
+  else if(mmRaw >= 21 && mmRaw <= 32){ century = 2000; month = mmRaw - 20; }
+  else if(mmRaw >= 41 && mmRaw <= 52){ century = 2100; month = mmRaw - 40; }
+  else if(mmRaw >= 61 && mmRaw <= 72){ century = 2200; month = mmRaw - 60; }
+  else if(mmRaw >= 81 && mmRaw <= 92){ century = 1800; month = mmRaw - 80; }
+  else return null;
+  const year = century + yy;
+  if(month < 1 || month > 12 || dd < 1 || dd > 31) return null;
+  const sexDigit = parseInt(pesel.charAt(9),10);
+  const sex = (sexDigit % 2 === 0) ? 'K' : 'M';
+  return { year, month, day: dd, sex };
+}
+
+function peselToDob(pesel){
+  const p = decodePesel(pesel);
+  if(!p) return '—';
+  const pad = n => n.toString().padStart(2,'0');
+  return `${pad(p.day)}.${pad(p.month)}.${p.year}`;
+}
+function peselToSex(pesel){
+  const p = decodePesel(pesel);
+  return p ? p.sex : '—';
+}
+
+// ============================================================
+//  FORMULARZ
+// ============================================================
+const $ = id => document.getElementById(id);
+
+const FIELDS = {
+  name:      'f-name',
+  surname:   'f-surname',
+  pesel:     'f-pesel',
+  idNumber:  'f-idNumber',
+  idExp:     'f-idExp',
+  dlNumber:  'f-dlNumber',
+  dlCat:     'f-dlCat',
+  dlExp:     'f-dlExp',
+  stNumber:  'f-stNumber',
+  stExp:     'f-stExp',
+  stUni:     'f-stUni'
+};
+
+function readForm(){
+  const out = {};
+  Object.entries(FIELDS).forEach(([key,id])=>{
+    const el = $(id);
+    out[key] = el ? el.value.trim() : '';
+  });
+  // PESEL → dob + sex
+  out.dob = peselToDob(out.pesel);
+  out.sex = peselToSex(out.pesel);
+  // fallback
+  if(!out.name)    out.name    = '—';
+  if(!out.surname) out.surname = '—';
+  if(!out.idNumber) out.idNumber = '—';
+  if(!out.idExp)   out.idExp   = '—';
+  if(!out.dlNumber) out.dlNumber = '—';
+  if(!out.dlCat)   out.dlCat   = '—';
+  if(!out.dlExp)   out.dlExp   = '—';
+  if(!out.stNumber) out.stNumber = '—';
+  if(!out.stExp)   out.stExp   = '—';
+  if(!out.stUni)   out.stUni   = '—';
+  return out;
+}
+
+function fillForm(data){
+  Object.entries(FIELDS).forEach(([key,id])=>{
+    const el = $(id);
+    if(el && data[key] !== undefined) el.value = data[key];
+  });
+}
+
+// ============================================================
+//  ZDJĘCIE
+// ============================================================
+$('pickPhoto').addEventListener('click', ()=> $('photoInput').click());
+
+$('photoInput').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    PHOTO = ev.target.result;
+    const prev = $('photoPreview');
+    prev.innerHTML = `<img src="${PHOTO}" alt="">`;
+    save();
+  };
+  reader.readAsDataURL(file);
+});
+
+// ============================================================
+//  RENDER
+// ============================================================
+function renderPhotoSlots(){
+  document.querySelectorAll('[data-photo-slot]').forEach(slot=>{
+    if(PHOTO){
+      slot.innerHTML = `<img src="${PHOTO}" alt="">`;
+    } else {
+      slot.innerHTML = `<div class="ph-empty"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg></div>`;
+    }
+  });
+  const detailPhoto = $('detailPhoto');
+  if(PHOTO){
+    detailPhoto.innerHTML = `<img src="${PHOTO}" alt="">`;
+  } else {
+    detailPhoto.innerHTML = `<div class="ph-empty"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg></div>`;
+  }
+}
+
+function renderAll(){
+  // pola data-field
+  document.querySelectorAll('[data-field]').forEach(el=>{
+    const key = el.dataset.field;
+    if(DATA[key] !== undefined) el.textContent = DATA[key];
+  });
+  renderPhotoSlots();
+}
+
+// ============================================================
+//  SZCZEGÓŁY DOKUMENTU
+// ============================================================
+const carousel   = $('carousel');
+const detailView = $('detailView');
+const detailTitle= $('detailTitle');
+const detailBody = $('detailBody');
+const bigDoc     = $('bigDoc');
+
+const DOC_META = {
+  id: {
+    title: "mDowód",
+    class: "id",
+    rows: () => [
+      ["Nazwisko",        DATA.surname],
+      ["Imię",            DATA.name],
+      ["Seria i numer",   DATA.idNumber],
+      ["Data urodzenia",  DATA.dob],
+      ["Płeć",            DATA.sex],
+      ["PESEL",           DATA.pesel || '—'],
+      ["Ważny do",        DATA.idExp]
+    ]
+  },
+  dl: {
+    title: "mPrawo jazdy",
+    class: "dl",
+    rows: () => [
+      ["Nazwisko",   DATA.surname],
+      ["Imię",       DATA.name],
+      ["Nr dokumentu", DATA.dlNumber],
+      ["Kategorie",  DATA.dlCat],
+      ["Ważne do",   DATA.dlExp]
+    ]
+  },
+  student: {
+    title: "mLegitymacja studencka",
+    class: "student",
+    rows: () => [
+      ["Nazwisko",  DATA.surname],
+      ["Imię",      DATA.name],
+      ["Numer",     DATA.stNumber],
+      ["Uczelnia",  DATA.stUni],
+      ["Ważna do",  DATA.stExp]
+    ]
+  }
+};
+
+function openDetail(docKey){
+  const meta = DOC_META[docKey];
+  if(!meta) return;
+  bigDoc.className = 'big-doc ' + meta.class;
+  detailTitle.textContent = meta.title;
+
+  const rows = meta.rows();
+  let html = '';
+  rows.forEach(([k,v])=>{
+    html += `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  });
+
+  const seed = rows.map(r=>r[1]).join('|') + docKey;
+  html += `
+    <div class="qr-box">
+      <canvas id="detailQR" width="150" height="150"></canvas>
+      <div class="qr-code-text">${generateSixDigits(seed)}</div>
+      <div style="font-size:11px;color:var(--muted);text-align:center;line-height:1.4">
+        Kod ważny 3 minuty. Pokaż go osobie weryfikującej.
+      </div>
+    </div>
+  `;
+  detailBody.innerHTML = html;
+
+  renderPhotoSlots();
+  drawPseudoQR($('detailQR'), seed);
+
+  carousel.classList.add('hidden');
+  detailView.classList.add('open');
+}
+
+function closeDetail(){
+  detailView.classList.remove('open');
+  carousel.classList.remove('hidden');
+}
+
+$('detailBack').addEventListener('click', closeDetail);
+
+document.querySelectorAll('.doc-card').forEach(card=>{
+  card.addEventListener('click', ()=> openDetail(card.dataset.doc));
+});
+
+// ============================================================
+//  PSEUDO-QR + KOD 6-CYFROWY
+// ============================================================
+function drawPseudoQR(canvas, seedStr){
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width, cells = 21, cell = size / cells;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,size,size);
+
+  let h = 2166136261;
+  for(let i=0;i<seedStr.length;i++){ h ^= seedStr.charCodeAt(i); h = Math.imul(h,16777619)>>>0; }
+  const rnd = ()=>{ h = (Math.imul(h,1664525)+1013904223)>>>0; return h; };
+
+  ctx.fillStyle = '#0b0f14';
+  for(let y=0;y<cells;y++)
+    for(let x=0;x<cells;x++)
+      if(rnd()%100 < 46) ctx.fillRect(x*cell, y*cell, cell, cell);
+
+  const marker = (ox,oy)=>{
+    ctx.fillStyle='#0b0f14'; ctx.fillRect(ox*cell,oy*cell,7*cell,7*cell);
+    ctx.fillStyle='#ffffff'; ctx.fillRect((ox+1)*cell,(oy+1)*cell,5*cell,5*cell);
+    ctx.fillStyle='#0b0f14'; ctx.fillRect((ox+2)*cell,(oy+2)*cell,3*cell,3*cell);
+  };
+  marker(0,0); marker(cells-7,0); marker(0,cells-7);
+
+  ctx.fillStyle='#0b0f14';
+  for(let i=8;i<cells-8;i+=2){
+    ctx.fillRect(i*cell,6*cell,cell,cell);
+    ctx.fillRect(6*cell,i*cell,cell,cell);
+  }
+}
+
+function generateSixDigits(seed){
+  let h = 0;
+  for(let i=0;i<seed.length;i++) h = (h*31 + seed.charCodeAt(i))>>>0;
+  let code='';
+  for(let i=0;i<6;i++){ h=(h*1664525+1013904223)>>>0; code += (h%10).toString(); }
+  return code;
+}
+
+// ============================================================
+//  ZAPIS / ODCZYT
+// ============================================================
+function save(){
+  const data = readForm();
+  const payload = { data, photo: PHOTO };
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch(e){}
+}
+
+function load(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return null;
+    return JSON.parse(raw);
+  } catch(e){ return null; }
+}
+
+// ============================================================
+//  PRZYCISKI
+// ============================================================
+const setup = $('setup');
+
+$('generateBtn').addEventListener('click', ()=>{
+  DATA = readForm();
+  renderAll();
+  save();
+  setup.classList.add('hidden');
+  closeDetail();
+});
+
+$('editBtn').addEventListener('click', ()=>{
+  fillForm(DATA);
+  setup.classList.remove('hidden');
+});
+
+$('clearBtn').addEventListener('click', ()=>{
+  Object.values(FIELDS).forEach(id=>{
+    const el = $(id); if(el) el.value = '';
+  });
+  PHOTO = null;
+  $('photoPreview').innerHTML = `<svg class="ph-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><circle cx="17.5" cy="8.5" r=".8" fill="currentColor"/></svg>`;
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e){}
+});
+
+// ============================================================
+//  NAWIGACJA DOLNA (placeholder)
+// ============================================================
+document.querySelectorAll('nav.bottom button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    if(btn.dataset.nav !== 'docs'){
+      setTimeout(()=>{
+        document.querySelector('nav.bottom button[data-nav="docs"]').click();
+      }, 10);
+    }
+  });
+});
+
+// ============================================================
+//  START
+// ============================================================
+(function init(){
+  const saved = load();
+  if(saved && saved.data){
+    DATA = saved.data;
+    PHOTO = saved.photo || null;
+    fillForm(DATA);
+    if(PHOTO){
+      $('photoPreview').innerHTML = `<img src="${PHOTO}" alt="">`;
+    }
+    renderAll();
+    setup.classList.add('hidden');
+  } else {
+    DATA = {};
+    renderAll();
+  }
+})();
+
+// żyroskop → hologram
+if(window.DeviceOrientationEvent){
+  window.addEventListener('deviceorientation', e=>{
+    const holo = document.querySelector('.doc-card .holo');
+    if(!holo) return;
+    const tilt = Math.abs(e.gamma||0) + Math.abs(e.beta||0);
+    holo.style.filter = `hue-rotate(${tilt*2}deg)`;
+  });
+}
+</script>
+</body>
+</html>
