@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="mObywatel">
+<title>mObywatel</title>
+<link rel="icon" id="favicon">
+<link rel="apple-touch-icon" id="appleIcon">
+<style>
+  :root{
+    color-scheme: light only;
+    --bg:#f4f6fb;
+    --surface:#ffffff;
+    --ink:#0f172a;
+    --muted:#64748b;
+    --line:#e2e8f0;
+    --blue:#007aff;
+    --blue-dark:#0059c9;
+    --green:#317C26;
+    --red:#dc2626;
+    --radius:16px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:var(--bg);color:var(--ink);color-scheme:light only}
+  body{font-family:var(--font);display:flex;justify-content:center;overflow-x:hidden}
+  .app{width:100%;max-width:430px;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+
+  /* ================= WIDOK GENERATORA ================= */
+  .view{display:none;flex-direction:column;min-height:100vh}
+  .view.active{display:flex}
+
+  .topbar{
+    background:linear-gradient(135deg,#0a3d7a,#0b4ea2 55%,#007aff);
+    color:#fff;padding:16px 18px 18px;
+    display:flex;align-items:center;gap:12px;
+    box-shadow:0 4px 20px rgba(11,78,162,.25);
+  }
+  .topbar .logo{
+    width:44px;height:44px;border-radius:12px;
+    background:rgba(255,255,255,.15);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .topbar .logo svg{width:28px;height:28px}
+  .topbar .title{font-size:17px;font-weight:700;letter-spacing:.2px;line-height:1.2}
+  .topbar .sub{font-size:11px;opacity:.8;margin-top:2px;letter-spacing:.3px}
+
+  .progress{height:3px;background:rgba(255,255,255,.18);position:relative;overflow:hidden}
+  .progress .bar{height:100%;background:#4ade80;width:0%;transition:width .35s cubic-bezier(.4,0,.2,1)}
+
+  main.setup-main{flex:1;overflow-y:auto;padding:16px 14px 120px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  main.setup-main::-webkit-scrollbar{display:none}
+
+  .step{background:var(--surface);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);border:1px solid rgba(0,0,0,.03)}
+  .step-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .step-num{width:26px;height:26px;border-radius:50%;background:#e8f1ff;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+  .step-title{font-size:14px;font-weight:700}
+
+  .field{margin-bottom:12px}
+  .field:last-child{margin-bottom:0}
+  .field label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:5px;letter-spacing:.3px;text-transform:uppercase}
+  .field input,.field select{
+    width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:11px;
+    font-size:16px;font-family:var(--font);background:#fafbfc;color:var(--ink);
+    -webkit-appearance:none;appearance:none;transition:border-color .15s,box-shadow .15s,background .15s;min-height:46px;
+  }
+  .field input:focus,.field select:focus{outline:none;border-color:var(--blue);background:#fff;box-shadow:0 0 0 3.5px rgba(0,122,255,.12)}
+  .field input.err{border-color:var(--red);box-shadow:0 0 0 3.5px rgba(220,38,38,.1);background:#fff5f5}
+  .field .hint{font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.35}
+  .field select{
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 14px center;padding-right:38px;
+  }
+  .row{display:flex;gap:10px}
+  .row .field{flex:1;margin-bottom:0}
+
+  .pesel-box{
+    background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1.5px solid #bfdbfe;
+    border-radius:12px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;
+    opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;
+  }
+  .pesel-box.show{opacity:1;visibility:visible}
+  .pesel-box .plabel{font-size:11px;font-weight:600;color:#1e40af;letter-spacing:.4px;text-transform:uppercase}
+  .pesel-box .pvalue{font-size:17px;font-weight:700;color:#0b4ea2;letter-spacing:1.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .pesel-box .copy-btn{width:32px;height:32px;border-radius:8px;border:none;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .pesel-box .copy-btn svg{width:16px;height:16px;stroke:var(--blue);fill:none;stroke-width:2}
+
+  .photo-row{display:flex;align-items:center;gap:14px}
+  .photo-preview{
+    width:78px;height:100px;border-radius:10px;background:#f1f5f9;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+    border:2px dashed #cbd5e1;flex-shrink:0;transition:border-color .15s;
+  }
+  .photo-preview.has-image{border-style:solid;border-color:var(--blue)}
+  .photo-preview img{width:100%;height:100%;object-fit:cover;object-position:center 20%;filter:grayscale(100%) contrast(1.04)}
+  .photo-info{flex:1;min-width:0}
+  .photo-info .pt{font-size:13px;font-weight:600;margin-bottom:3px}
+  .photo-info .ph{font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:10px}
+  .photo-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;background:var(--blue);color:#fff;border:none;border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer}
+  .photo-btn svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2}
+  input[type=file]{display:none}
+
+  .action-bar{
+    position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;
+    background:rgba(255,255,255,.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    display:flex;gap:10px;box-shadow:0 -4px 20px rgba(16,24,40,.06);z-index:50;
+  }
+  .action-bar button{padding:15px;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:var(--font);transition:transform .1s;min-height:50px}
+  .action-bar button:active{transform:scale(.97)}
+  .btn-secondary{flex:0 0 auto;width:56px;background:#f1f5f9;color:var(--ink);display:flex;align-items:center;justify-content:center}
+  .btn-secondary svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2}
+  .btn-primary{flex:1;background:linear-gradient(135deg,#007aff,#0059c9);color:#fff;box-shadow:0 4px 14px rgba(0,122,255,.35)}
+  .btn-primary:disabled{opacity:.45;box-shadow:none;cursor:not-allowed;background:#94a3b8}
+
+  .toast{
+    position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:#1e293b;color:#fff;padding:12px 20px;border-radius:12px;
+    font-size:13.5px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.25);
+    opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s;z-index:200;white-space:nowrap;
+  }
+  .toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
+  .toast.error{background:#dc2626}
+
+  /* ================= WIDOK mDOWÓDU ================= */
+  .mdow{padding-bottom:110px;background:#f5f6fb;overflow-y:auto;flex:1;scrollbar-width:none}
+  .mdow::-webkit-scrollbar{display:none}
+
+  .mdow-header{display:flex;align-items:center;padding:12px 16px 4px;position:relative}
+  .mdow-header .back-arrow{display:flex;align-items:center;gap:5px;background:none;border:none;color:#007aff;font-size:17px;font-weight:400;cursor:pointer;padding:0}
+  .mdow-header .back-arrow svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .mdow-header h1{position:absolute;left:50%;transform:translateX(-50%);font-size:17px;font-weight:600;color:#3b3c41}
+  .mdow-header .info-btn{
+    position:absolute;right:16px;width:24px;height:24px;border-radius:50%;
+    border:1.4px solid #8a94a3;display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;color:#8a94a3;background:none;cursor:pointer;
+  }
+
+  .mdow-time{text-align:center;font-size:13px;color:#6b7280;margin:2px 0 12px;font-weight:400}
+
+  /* KARTA — tło z hujowatel plate.png + flaga webp + orzeł gif + napis */
+  .doc-card{margin:0 16px 18px;border-radius:15px;overflow:hidden;background:#fff;box-shadow:0 2px 10px rgba(16,24,40,.07);position:relative}
+  .doc-visual{
+    position:relative;overflow:hidden;isolation:isolate;min-height:340px;
+    background:#eaf4ff;
+  }
+  .doc-visual .plate{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none;
+  }
+
+  .top-row{display:flex;gap:14px;align-items:flex-start;position:relative;z-index:2;padding:16px 16px 0}
+  .photo{width:88px;height:112px;border-radius:8px;overflow:hidden;background:#fff;flex-shrink:0;position:relative;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .photo img{width:100%;height:100%;object-fit:cover;object-position:center 20%;filter:grayscale(100%) contrast(1.04);background:#fff;display:block}
+  .photo .ph-empty{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#eef3fa}
+
+  .fields{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+  .field-item{display:flex;flex-direction:column;gap:1px}
+  .field-item .val{font-size:17px;font-weight:700;letter-spacing:.1px;color:#111;line-height:1.18;word-break:break-word}
+  .field-item .lbl{font-size:11px;color:#5c6b7e;font-weight:400;line-height:1.2}
+
+  /* warstwa absolutna dla elementów z hujowatel — pozycje procentowe jak w card.css */
+  .bottom-stack{position:absolute;inset:0;z-index:2;pointer-events:none}
+  .flag-mini{
+    position:absolute;top:53.5%;left:7.5%;width:18.9%;
+    border-radius:4px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  .flag-mini img{width:100%;height:auto;display:block}
+  .eagle-anim{
+    position:absolute;top:69.6%;left:7.7%;width:7.8%;height:auto;
+  }
+  .eagle-anim img{width:100%;height:auto;display:block}
+  .eagle-text{
+    position:absolute;top:71.1%;left:16.9%;width:20%;
+    font-size:9.5px;line-height:1.22;color:#4a5563;font-weight:400;
+  }
+
+  .status-bar{display:flex;align-items:center;gap:10px;padding:14px 18px;background:#fff;border-top:1px solid rgba(0,0,0,.04)}
+  .check-circle{width:32px;height:32px;border-radius:50%;border:1.8px solid var(--green);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .check-circle svg{width:18px;height:18px;stroke:var(--green);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .status-text{font-size:15.5px;font-weight:500;color:var(--green)}
+
+  .shortcuts{display:flex;justify-content:space-between;gap:4px;margin:2px 12px 18px}
+  .shortcut{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:none;cursor:pointer;padding:4px 2px}
+  .shortcut .icon-wrap{width:60px;height:60px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(16,24,40,.07);display:flex;align-items:center;justify-content:center}
+  .shortcut .icon-wrap svg{width:24px;height:24px;stroke:var(--blue);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .shortcut .sc-label{font-size:11px;color:#1a1a1a;text-align:center;line-height:1.28;font-weight:400}
+
+  .series-card{margin:0 16px 18px;background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 1px 6px rgba(16,24,40,.05);cursor:pointer}
+  .series-card .sc-title{font-size:15px;font-weight:500;color:#111}
+  .series-card .sc-val{margin-top:10px;font-size:17px;font-weight:700;color:#111;letter-spacing:1px}
+
+  nav.bottom{
+    position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;
+    background:rgba(255,255,255,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);display:flex;justify-content:space-around;
+    padding:6px 2px calc(10px + env(safe-area-inset-bottom));z-index:30;
+  }
+  nav.bottom button{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:500;color:#6b7280;cursor:pointer;padding:4px 0}
+  nav.bottom button.active{color:#007aff}
+  nav.bottom button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  nav.bottom button.active svg{fill:currentColor;fill-opacity:.12}
+
+  .panel{position:fixed;inset:0;z-index:90;background:#f5f6fb;overflow-y:auto;display:none;padding:0 16px 100px;-webkit-overflow-scrolling:touch}
+  .panel.open{display:block}
+  .panel .p-head{display:flex;align-items:center;gap:10px;padding:14px 0 10px;position:sticky;top:0;background:#f5f6fb;z-index:2}
+  .panel .p-head button{background:none;border:none;font-size:22px;line-height:1;cursor:pointer;color:#111;padding:2px 6px}
+  .panel .p-head h2{font-size:17px;font-weight:600}
+  .p-card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 6px rgba(16,24,40,.06);margin-bottom:12px}
+  .p-card .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .p-card .row:last-child{border-bottom:none}
+  .p-card .row .k{color:var(--muted);flex-shrink:0}
+  .p-card .row .v{font-weight:600;text-align:right;word-break:break-word}
+  .qr-box{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;background:#f5f7fb;border-radius:12px;margin-top:12px}
+  .qr-box canvas{background:#fff;padding:6px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .qr-box .code{font-size:16px;font-weight:700;letter-spacing:5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .qr-box .hint{font-size:11px;color:var(--muted);text-align:center;line-height:1.4}
+  .panel .action-btn{display:flex;align-items:center;gap:14px;margin:10px 0 0;padding:14px 16px;background:#fff;border-radius:14px;box-shadow:0 1px 6px rgba(16,24,40,.06);cursor:pointer;border:1px solid rgba(0,0,0,.04)}
+  .panel .action-btn .icon{width:36px;height:36px;border-radius:9px;background:#eef4ff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .panel .action-btn .icon svg{width:20px;height:20px;stroke:var(--blue);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .panel .action-btn .label{flex:1;font-size:15px;font-weight:500;color:#111}
+  .panel .action-btn .chevron{width:18px;height:18px;stroke:#9ca3af;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= WIDOK 1: GENERATOR ================= -->
+  <div class="view active" id="viewSetup">
+    <div class="topbar">
+      <div class="logo">
+        <svg viewBox="0 0 100 100">
+          <rect x="4" y="4" width="92" height="92" rx="22" fill="none" stroke="#fff" stroke-width="4"/>
+          <use href="#orzelBialy" x="20" y="20" width="60" height="60"/>
+        </svg>
+      </div>
+      <div>
+        <div class="title">Generator mDowodu</div>
+        <div class="sub">privatemka.cc</div>
+      </div>
+    </div>
+    <div class="progress"><div class="bar" id="progressBar"></div></div>
+
+    <main class="setup-main">
+      <div class="step">
+        <div class="step-head">
+          <div class="step-num">1</div>
+          <div class="step-title">Dane osobowe</div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Imię</label>
+            <input id="f-name" placeholder="JAN" autocomplete="off" autocapitalize="words">
+          </div>
+          <div class="field">
+            <label>Nazwisko</label>
+            <input id="f-surname" placeholder="KOWALSKI" autocomplete="off" autocapitalize="words">
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <div class="field">
+            <label>Data urodzenia</label>
+            <input id="f-dob" type="date">
+          </div>
+          <div class="field">
+            <label>Płeć</label>
+            <select id="f-sex">
+              <option value="M">Mężczyzna</option>
+              <option value="K">Kobieta</option>
+            </select>
+          </div>
+        </div>
+        <div class="pesel-box" id="peselBox">
+          <div>
+            <div class="plabel">PESEL</div>
+            <div class="pvalue" id="peselVal">—</div>
+          </div>
+          <button class="copy-btn" id="copyPesel" aria-label="Kopiuj PESEL">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <div class="step-num">2</div>
+          <div class="step-title">Adres zameldowania</div>
+        </div>
+        <div class="field">
+          <label>Miejscowość</label>
+          <input id="f-city" placeholder="Warszawa" autocomplete="off" autocapitalize="words">
+          <div class="hint">Znam 11 największych miast — dla innych kod pocztowy wylosuje się sam.</div>
+        </div>
+        <div class="field">
+          <label>Ulica i numer (opcjonalnie)</label>
+          <input id="f-street" placeholder="np. Marszałkowska 10" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <div class="step-num">3</div>
+          <div class="step-title">Zdjęcie do dokumentu</div>
+        </div>
+        <div class="photo-row">
+          <div class="photo-preview" id="photoPrev">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <circle cx="12" cy="12" r="3"/>
+              <circle cx="17.5" cy="8.5" r=".8" fill="#94a3b8"/>
+            </svg>
+          </div>
+          <div class="photo-info">
+            <div class="pt">Zdjęcie profilowe</div>
+            <div class="ph">Z galerii. Automatycznie odbarwione i kadrowane na twarz.</div>
+            <button class="photo-btn" id="pickPhoto">
+              <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+              Wybierz zdjęcie
+            </button>
+            <input type="file" id="photoInput" accept="image/*">
+          </div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <div class="step-num">4</div>
+          <div class="step-title">Podsumowanie</div>
+        </div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.6">
+          Pozostałe dane (numery dokumentów, daty wydania i ważności) zostaną wygenerowane automatycznie po kliknięciu „Wygeneruj mDowód".
+        </div>
+      </div>
+    </main>
+
+    <div class="action-bar">
+      <button class="btn-secondary" id="randomBtn" aria-label="Losuj dane" title="Losuj dane">
+        <svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+      </button>
+      <button class="btn-secondary" id="clearBtn" aria-label="Wyczyść" title="Wyczyść dane">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+      </button>
+      <button class="btn-primary" id="generateBtn" disabled>Wygeneruj mDowód</button>
+    </div>
+  </div>
+
+  <!-- ================= WIDOK 2: mDOWÓD ================= -->
+  <div class="view" id="viewCard">
+    <div class="mdow">
+      <div class="mdow-header">
+        <button class="back-arrow" id="backBtn">
+          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+          Dokumenty
+        </button>
+        <h1>mDowód</h1>
+        <button class="info-btn" id="infoBtn">?</button>
+      </div>
+
+      <div class="mdow-time" id="mdowTime">Czas: 00:00:00 1.01.2025</div>
+
+      <div class="doc-card">
+        <div class="doc-visual">
+          <!-- TŁO Z HUJOWATEL -->
+          <img class="plate" src="https://oswojt80.github.io/hujowatel/assets/plate.png" alt="">
+
+          <div class="top-row">
+            <div class="photo" id="mdowPhoto"></div>
+            <div class="fields">
+              <div class="field-item"><span class="val" data-field="name">—</span><span class="lbl">Imię (imiona)</span></div>
+              <div class="field-item"><span class="val" data-field="surname">—</span><span class="lbl">Nazwisko</span></div>
+              <div class="field-item"><span class="val" data-field="citizenship">—</span><span class="lbl">Obywatelstwo</span></div>
+              <div class="field-item"><span class="val" data-field="dobPL">—</span><span class="lbl">Data urodzenia</span></div>
+              <div class="field-item"><span class="val" data-field="pesel">—</span><span class="lbl">Numer PESEL</span></div>
+            </div>
+          </div>
+
+          <!-- FLAGA + ORZEŁ GIF + NAPIS Z HUJOWATEL -->
+          <div class="bottom-stack">
+            <div class="flag-mini">
+              <img src="https://oswojt80.github.io/hujowatel/assets/flag.webp" alt="">
+            </div>
+            <div class="eagle-anim">
+              <img src="https://oswojt80.github.io/hujowatel/assets/eagle.gif" alt="">
+            </div>
+            <div class="eagle-text">Rzeczpospolita<br>Polska</div>
+          </div>
+        </div>
+
+        <div class="status-bar">
+          <div class="check-circle"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div>
+          <span class="status-text">Dokument ważny</span>
+        </div>
+      </div>
+
+      <div class="shortcuts">
+        <button class="shortcut" id="scConfirm">
+          <div class="icon-wrap">
+            <svg viewBox="0 0 24 24"><path d="M4 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M9 12l2 2 4-4"/></svg>
+          </div>
+          <span class="sc-label">Potwierdź<br>swoje dane</span>
+        </button>
+        <button class="shortcut" id="scDocData">
+          <div class="icon-wrap">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M15 9h4M15 13h4M5 19v-1a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v1"/></svg>
+          </div>
+          <span class="sc-label">Dane<br>dowodu<br>osobistego</span>
+        </button>
+        <button class="shortcut" id="scPesel">
+          <div class="icon-wrap">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4z" fill="#007aff" stroke="none"/>
+              <text x="12" y="16.2" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="Arial">A</text>
+            </svg>
+          </div>
+          <span class="sc-label">Zastrzeż<br>PESEL</span>
+        </button>
+        <button class="shortcut" id="scMore">
+          <div class="icon-wrap">
+            <svg viewBox="0 0 24 24">
+              <circle cx="8.5" cy="8.5" r="1.6" fill="#007aff" stroke="none"/>
+              <circle cx="15.5" cy="8.5" r="1.6" fill="#007aff" stroke="none"/>
+              <circle cx="8.5" cy="15.5" r="1.6" fill="#007aff" stroke="none"/>
+              <circle cx="15.5" cy="15.5" r="1.6" fill="#007aff" stroke="none"/>
+            </svg>
+          </div>
+          <span class="sc-label">Pozostałe<br>skróty</span>
+        </button>
+      </div>
+
+      <div class="series-card" id="seriesCard">
+        <div class="sc-title">Seria i numer mDowodu</div>
+        <div class="sc-val" id="seriesVal">—</div>
+      </div>
+    </div>
+
+    <nav class="bottom">
+      <button class="active" data-nav="docs">
+        <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+        Dokumenty
+      </button>
+      <button data-nav="services">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Usługi
+      </button>
+      <button data-nav="qr">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h3v3h-3zM14 20h3"/></svg>
+        Kod QR
+      </button>
+      <button data-nav="more">
+        <svg viewBox="0 0 24 24">
+          <circle cx="8.5" cy="8.5" r="1.7"/>
+          <circle cx="15.5" cy="8.5" r="1.7"/>
+          <circle cx="8.5" cy="15.5" r="1.7"/>
+          <circle cx="15.5" cy="15.5" r="1.7"/>
+        </svg>
+        Więcej
+      </button>
+    </nav>
+  </div>
+
+  <!-- PANEL -->
+  <div class="panel" id="panel">
+    <div class="p-head"><button id="panelClose">←</button><h2 id="panelTitle"></h2></div>
+    <div id="panelBody"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="orzelBialy" viewBox="0 0 100 100">
+      <path class="body" d="M43 13 L45 7 L48.5 10 L50 5 L51.5 10 L55 7 L57 13 L54 14.5 L46 14.5 Z"/>
+      <path class="body" d="M46 15 C43 16 41 19 41 22 C41 24 42.5 25.5 44.5 25.5 C46 25.5 47 24.5 47 23 C47 22 46.3 21.3 45.4 21.3 L43 21.3 C43.2 19.8 44 18.5 45.2 17.7 L47.5 17 Z"/>
+      <path class="body" d="M47 17 L54 17 C56.5 19 57.5 22 57 25.5 L56.5 29 L58.5 38 L55.5 45 L52.5 52 L50 58 L47.5 52 L44.5 45 L41.5 38 L43.5 29 L43 25.5 C42.5 22 43.5 19 45.5 17 Z"/>
+      <path class="body" d="M44 22 C38 20 31 20 25 23 C22 24.5 19.5 27 18 30 C20 29.5 22 29.4 24 30 C21 32 19 35 18 38 C20.5 37 23 37 25 38 C22 40 20 43 19.5 46 C22 44.5 24.5 44 27 44.5 C25 47 24 50 24 53 C26 51 28.5 50 31 50 C30 53 30 56 31 58.5 C33 55.5 35 53.5 37.5 52.5 C37.5 55 38.5 57.5 40 59.5 C41 55 42 50 43 45 C43.5 40 43.8 35 43.8 30 Z"/>
+      <path class="body" d="M56 22 C62 20 69 20 75 23 C78 24.5 80.5 27 82 30 C80 29.5 78 29.4 76 30 C79 32 81 35 82 38 C79.5 37 77 37 75 38 C78 40 80 43 80.5 46 C78 44.5 75.5 44 73 44.5 C75 47 76 50 76 53 C74 51 71.5 50 69 50 C70 53 70 56 69 58.5 C67 55.5 65 53.5 62.5 52.5 C62.5 55 61.5 57.5 60 59.5 C59 55 58 50 57 45 C56.5 40 56.2 35 56.2 30 Z"/>
+      <path class="detail" d="M40 28 C36 28 32 29 29 31 C32 31.5 35 32 37 33 C34 34.5 31 37 29.5 39.5 C32 38.5 35 38 37.5 38.5 C35 40.5 33 43 32 45.5 C34.5 44 37 43.3 39.5 43.5 C39 38.5 39.3 33 40 28 Z"/>
+      <path class="detail" d="M60 28 C64 28 68 29 71 31 C68 31.5 65 32 63 33 C66 34.5 69 37 70.5 39.5 C68 38.5 65 38 62.5 38.5 C65 40.5 67 43 68 45.5 C65.5 44 63 43.3 60.5 43.5 C61 38.5 60.7 33 60 28 Z"/>
+      <path class="body" d="M46 56 L50 62 L54 56 L53 66 L50 74 L47 66 Z"/>
+      <path class="detail" d="M48 58 L50 62 L52 58 L51.5 66 L50 72 L48.5 66 Z"/>
+      <path class="body" d="M43 58 C41 61 39 64 37 67 C38.5 67.5 40 67.3 41.3 66.5 C40.3 68.5 40.3 70.5 41 72.5 C42.2 70.7 43.5 69.5 45 68.8 L45.5 62 Z"/>
+      <path class="body" d="M57 58 C59 61 61 64 63 67 C61.5 67.5 60 67.3 58.7 66.5 C59.7 68.5 59.7 70.5 59 72.5 C57.8 70.7 56.5 69.5 55 68.8 L54.5 62 Z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script>
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const pick = arr => arr[rand(0,arr.length-1)];
+
+/* PESEL */
+function parseDob(str){
+  if(!str) return null;
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(str).trim());
+  if(!m) return null;
+  return { y:+m[1], mo:+m[2], d:+m[3] };
+}
+function makePesel(dob, sex){
+  const p = parseDob(dob);
+  if(!p) return '—';
+  const {y,mo,d} = p;
+  if(mo < 1 || mo > 12 || d < 1 || d > 31) return '—';
+  if(y > new Date().getFullYear() || y < 1900) return '—';
+  const yy = y % 100;
+  let mm = mo;
+  if(y >= 2000 && y < 2100) mm += 20;
+  else if(y >= 2100 && y < 2200) mm += 40;
+  else if(y >= 2200 && y < 2300) mm += 60;
+  else if(y >= 1800 && y < 1900) mm += 80;
+  const base = pad(yy)+pad(mm)+pad(d)+String(rand(0,9))+String(rand(0,9))+String(rand(0,9));
+  const sexDigit = sex === 'M' ? pick([1,3,5,7,9]) : pick([0,2,4,6,8]);
+  const ten = base + sexDigit;
+  const w = [1,3,7,9,1,3,7,9,1,3];
+  let s = 0;
+  for(let i=0;i<10;i++) s += Number(ten[i]) * w[i];
+  return ten + ((10 - (s % 10)) % 10);
+}
+function datePL(iso){
+  const p = parseDob(iso);
+  if(!p) return '—';
+  return `${pad(p.d)}.${pad(p.mo)}.${p.y}`;
+}
+function addYears(iso, years){
+  const p = parseDob(iso);
+  if(!p) return '—';
+  return `${p.y + years}-${pad(p.mo)}-${pad(p.d)}`;
+}
+function randomDate(a,b){
+  const y = rand(a,b), m = rand(1,12), d = rand(1,28);
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+
+const STREETS = ['Marszałkowska','Krakowska','Piotrkowska','Długa','Szeroka','Krótka','Polna','Leśna','Ogrodowa','Lipowa','Szkolna','Kościelna'];
+const CITIES = {
+  'Warszawa':['00','01','02','03','04'],'Kraków':['30','31','32'],'Łódź':['90','91','92','93'],
+  'Wrocław':['50','51','52','53','54'],'Poznań':['60','61','62'],'Gdańsk':['80','81'],
+  'Szczecin':['70','71','72'],'Katowice':['40','41'],'Lublin':['20'],'Białystok':['15'],'Rzeszów':['35']
+};
+function genAddress(city, streetInput){
+  const c = city.trim();
+  const key = Object.keys(CITIES).find(k => k.toLowerCase() === c.toLowerCase());
+  const prefix = key ? pick(CITIES[key]) : pad(rand(0,99));
+  const street = streetInput && streetInput.trim() ? streetInput.trim() : `${pick(STREETS)} ${rand(1,80)}`;
+  const code = `${prefix}-${pad(rand(0,999)).slice(0,3)}`;
+  return { city: key || c, street, code, full: `${street}, ${code} ${key || c}` };
+}
+function genDocNumber(){
+  const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  return `${pick(L.split(''))}${pick(L.split(''))}${pick(L.split(''))} ${rand(100000,999999)}`;
+}
+function genSeriesNumber(){
+  const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  return `${pick(L.split(''))}${pick(L.split(''))}${pick(L.split(''))}${pick(L.split(''))}${rand(10000,99999)}`;
+}
+
+let DATA = {};
+let PHOTO = null;
+const KEY = 'mobywatel_hujowatel_app_v1';
+
+let toastTimer = null;
+function toast(msg, type='info'){
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type === 'error' ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.className = 'toast'; }, 2200);
+}
+
+/* IKONA PWA */
+function buildIcon(size){
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const ctx = c.getContext('2d');
+  const r = size * 0.22;
+  const g = ctx.createLinearGradient(0,0,size,size);
+  g.addColorStop(0,'#4d5257');
+  g.addColorStop(0.5,'#3b3f44');
+  g.addColorStop(1,'#2d3034');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(r,0);
+  ctx.arcTo(size,0,size,size,r);
+  ctx.arcTo(size,size,0,size,r);
+  ctx.arcTo(0,size,0,0,r);
+  ctx.arcTo(0,0,size,0,r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.36)';
+  ctx.lineWidth = Math.max(2, size * 0.014);
+  ctx.stroke();
+
+  const svgEl = document.querySelector('#orzelBialy');
+  const serializer = new XMLSerializer();
+  const markup = serializer.serializeToString(svgEl);
+  const inner = markup.replace(/^<symbol[^>]*>/,'').replace(/<\/symbol>$/,'');
+  const fullSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${inner}</svg>`;
+  const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fullSvg);
+
+  return new Promise(res=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const p = size * 0.18;
+      const s = size - p * 2;
+      ctx.drawImage(img, p, p, s, s);
+      res(c.toDataURL('image/png'));
+    };
+    img.onerror = ()=> res(c.toDataURL('image/png'));
+    img.src = dataUrl;
+  });
+}
+(async function setIcons(){
+  const p180 = await buildIcon(180);
+  $('appleIcon').setAttribute('href', p180);
+  const p64 = await buildIcon(64);
+  $('favicon').setAttribute('href', p64);
+  const manifest = {
+    name: "mObywatel",
+    short_name: "mObywatel",
+    start_url: ".",
+    display: "standalone",
+    background_color: "#f4f6fb",
+    theme_color: "#f4f6fb",
+    orientation: "portrait",
+    icons: [
+      { src: p180, sizes: "180x180", type: "image/png", purpose: "any maskable" },
+      { src: p64,  sizes: "64x64",   type: "image/png" }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'});
+  const link = document.createElement('link');
+  link.rel = 'manifest';
+  link.href = URL.createObjectURL(blob);
+  document.head.appendChild(link);
+})();
+
+/* FORMULARZ */
+const REQUIRED = ['f-name','f-surname','f-dob','f-city'];
+
+function validateStep(id){
+  const el = $(id);
+  const ok = !!el.value.trim();
+  el.classList.toggle('err', !ok);
+  return ok;
+}
+function updateProgress(){
+  let valid = 0;
+  REQUIRED.forEach(id=>{ if($(id).value.trim()) valid++; });
+  $('progressBar').style.width = (valid / REQUIRED.length * 100) + '%';
+  $('generateBtn').disabled = valid < REQUIRED.length;
+}
+function refreshPesel(){
+  const dob = $('f-dob').value;
+  const sex = $('f-sex').value;
+  const box = $('peselBox');
+  if(!dob){ box.classList.remove('show'); return; }
+  const p = makePesel(dob, sex);
+  if(p === '—'){ box.classList.remove('show'); return; }
+  box.classList.add('show');
+  $('peselVal').textContent = p;
+}
+
+REQUIRED.forEach(id=>{
+  const el = $(id);
+  el.addEventListener('input', ()=>{
+    if(el.value.trim()) el.classList.remove('err');
+    updateProgress();
+  });
+  el.addEventListener('blur', ()=> validateStep(id));
+});
+$('f-dob').addEventListener('change', refreshPesel);
+$('f-sex').addEventListener('change', refreshPesel);
+
+$('copyPesel').addEventListener('click', async ()=>{
+  const v = $('peselVal').textContent;
+  if(v === '—') return;
+  try { await navigator.clipboard.writeText(v); toast('Skopiowano PESEL'); }
+  catch(e){ toast('Nie udało się skopiować','error'); }
+});
+
+$('pickPhoto').addEventListener('click', ()=> $('photoInput').click());
+$('photoInput').addEventListener('change', e=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = ev=>{
+    PHOTO = ev.target.result;
+    $('photoPrev').classList.add('has-image');
+    $('photoPrev').innerHTML = `<img src="${PHOTO}" alt="">`;
+    toast('Zdjęcie dodane');
+  };
+  r.readAsDataURL(f);
+});
+
+$('randomBtn').addEventListener('click', ()=>{
+  const male = Math.random() < 0.5;
+  const firstNames = male
+    ? ['JAN','MARCIN','TOMASZ','KAMIL','MICHAŁ']
+    : ['ANNA','MARTA','KATARZYNA','KAROLINA','ZUZANNA'];
+  const lastNames = ['KOWALSKI','NOWAK','WIŚNIEWSKI','WÓJCIK','KOWALCZYK','LEWANDOWSKI'];
+  const dobY = rand(1960,2005), dobM = rand(1,12), dobD = rand(1,28);
+
+  $('f-name').value = pick(firstNames);
+  $('f-surname').value = pick(lastNames);
+  $('f-dob').value = `${dobY}-${pad(dobM)}-${pad(dobD)}`;
+  $('f-sex').value = male ? 'M' : 'K';
+  $('f-city').value = pick(Object.keys(CITIES));
+  REQUIRED.forEach(id=> $(id).classList.remove('err'));
+  refreshPesel();
+  updateProgress();
+  toast('Wylosowano dane');
+});
+
+$('clearBtn').addEventListener('click', ()=>{
+  ['f-name','f-surname','f-dob','f-city','f-street'].forEach(id=>{
+    $(id).value = '';
+    $(id).classList.remove('err');
+  });
+  $('f-sex').value = 'M';
+  PHOTO = null;
+  $('photoPrev').classList.remove('has-image');
+  $('photoPrev').innerHTML = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5">
+    <rect x="3" y="5" width="18" height="14" rx="2"/>
+    <circle cx="12" cy="12" r="3"/>
+    <circle cx="17.5" cy="8.5" r=".8" fill="#94a3b8"/>
+  </svg>`;
+  $('peselBox').classList.remove('show');
+  updateProgress();
+  toast('Wyczyszczono');
+});
+
+$('generateBtn').addEventListener('click', ()=>{
+  let ok = true;
+  REQUIRED.forEach(id=>{ if(!validateStep(id)) ok = false; });
+  if(!ok){
+    const firstErr = REQUIRED.find(id=> $(id).classList.contains('err'));
+    if(firstErr) $(firstErr).focus();
+    toast('Uzupełnij brakujące pola','error');
+    return;
+  }
+
+  const name = $('f-name').value.trim().toUpperCase();
+  const surname = $('f-surname').value.trim().toUpperCase();
+  const dob = $('f-dob').value;
+  const sex = $('f-sex').value;
+  const city = $('f-city').value.trim();
+  const street = $('f-street').value.trim();
+
+  const pesel = makePesel(dob, sex);
+  if(pesel === '—'){ toast('Nieprawidłowa data urodzenia','error'); return; }
+
+  const addr = genAddress(city, street);
+  const idIssue = randomDate(2015,2024);
+  const idExp = addYears(idIssue, 10);
+
+  DATA = {
+    name, surname, dob, sex, city,
+    pesel,
+    dobPL: datePL(dob),
+    citizenship: 'POLSKIE',
+    address: addr.full,
+    street: addr.street,
+    code: addr.code,
+    cityName: addr.city,
+    idNumber: genDocNumber(),
+    idIssue: datePL(idIssue),
+    idExp: datePL(idExp),
+    seriesNumber: genSeriesNumber()
+  };
+
+  save();
+  renderCard();
+  showCard();
+  toast('mDowód wygenerowany');
+});
+
+/* RENDER KARTY */
+function renderCard(){
+  document.querySelectorAll('[data-field]').forEach(el=>{
+    const k = el.dataset.field;
+    if(k === 'pesel') el.textContent = DATA.pesel || '—';
+    else if(DATA[k] !== undefined) el.textContent = DATA[k];
+  });
+  $('seriesVal').textContent = DATA.seriesNumber || '—';
+  renderPhoto();
+  updateTime();
+}
+function renderPhoto(){
+  const slot = $('mdowPhoto');
+  if(PHOTO){
+    slot.innerHTML = `<img src="${PHOTO}" alt="">`;
+  } else {
+    slot.innerHTML = `<div class="ph-empty"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8b9bb0" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg></div>`;
+  }
+}
+function updateTime(){
+  const d = new Date();
+  const t = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const date = `${d.getDate()}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;
+  $('mdowTime').textContent = `Czas: ${t} ${date}`;
+}
+setInterval(updateTime, 1000);
+
+/* PRZEŁĄCZANIE WIDOKÓW */
+function showSetup(){
+  $('viewSetup').classList.add('active');
+  $('viewCard').classList.remove('active');
+  window.scrollTo(0,0);
+  updateProgress();
+  refreshPesel();
+}
+function showCard(){
+  $('viewSetup').classList.remove('active');
+  $('viewCard').classList.add('active');
+  window.scrollTo(0,0);
+}
+$('backBtn').addEventListener('click', showSetup);
+
+/* PANEL */
+const panel = $('panel'), panelTitle = $('panelTitle'), panelBody = $('panelBody');
+function openPanel(title, html){
+  panelTitle.textContent = title;
+  panelBody.innerHTML = html;
+  panel.classList.add('open');
+}
+function closePanel(){ panel.classList.remove('open'); }
+$('panelClose').addEventListener('click', closePanel);
+
+$('scConfirm').addEventListener('click', ()=>{
+  const seed = (DATA.pesel || '00000000000') + '|confirm';
+  openPanel('Potwierdź swoje dane', `
+    <div class="p-card">
+      <p style="font-size:13px;color:#6b7280;line-height:1.5;margin-bottom:10px">Pokaż ten kod osobie weryfikującej. Kod jest ważny 3 minuty.</p>
+      <div class="qr-box">
+        <canvas id="qrConfirm" width="170" height="170"></canvas>
+        <div class="code">${sixDigits(seed)}</div>
+        <div class="hint">Kod jednorazowy</div>
+      </div>
+    </div>
+  `);
+  drawQR($('qrConfirm'), seed);
+});
+
+$('scDocData').addEventListener('click', ()=>{
+  openPanel('Dane dowodu osobistego', `
+    <div class="p-card">
+      <div class="row"><span class="k">Seria i numer</span><span class="v">${DATA.idNumber || '—'}</span></div>
+      <div class="row"><span class="k">Data wydania</span><span class="v">${DATA.idIssue || '—'}</span></div>
+      <div class="row"><span class="k">Ważny do</span><span class="v">${DATA.idExp || '—'}</span></div>
+      <div class="row"><span class="k">Adres zameldowania</span><span class="v">${DATA.address || '—'}</span></div>
+      <div class="row"><span class="k">Obywatelstwo</span><span class="v">${DATA.citizenship || '—'}</span></div>
+    </div>
+    <div class="action-btn" id="editFromPanel">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></div>
+      <span class="label">Edytuj dane</span>
+      <svg class="chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+    </div>
+  `);
+  $('editFromPanel').addEventListener('click', ()=>{
+    closePanel();
+    fillFormFromData();
+    showSetup();
+  });
+});
+
+$('scPesel').addEventListener('click', ()=>{
+  openPanel('Zastrzeż PESEL', `
+    <div class="p-card">
+      <div class="row"><span class="k">Status</span><span class="v">PESEL niezastrzeżony</span></div>
+      <div class="row"><span class="k">Data sprawdzenia</span><span class="v">${new Date().toLocaleDateString('pl-PL')}</span></div>
+    </div>
+    <p style="font-size:12px;color:#6b7280;line-height:1.5;padding:0 4px">Zastrzeżenie PESEL chroni przed nieuprawnionym użyciem danych. W tej wersji demonstracyjnej usługa jest nieaktywna.</p>
+  `);
+});
+
+$('scMore').addEventListener('click', ()=>{
+  openPanel('Pozostałe skróty', `
+    <div class="p-card">
+      <div class="row"><span class="k">Mandaty</span><span class="v">—</span></div>
+      <div class="row"><span class="k">Wybory</span><span class="v">—</span></div>
+      <div class="row"><span class="k">Usuń dokument</span><span class="v" style="color:#c0392b">Usuń</span></div>
+    </div>
+  `);
+});
+
+$('seriesCard').addEventListener('click', ()=>{
+  openPanel('Seria i numer mDowodu', `
+    <div class="p-card">
+      <div class="row"><span class="k">Seria i numer</span><span class="v">${DATA.seriesNumber || '—'}</span></div>
+      <div class="row"><span class="k">Data wydania</span><span class="v">${DATA.idIssue || '—'}</span></div>
+      <div class="row"><span class="k">Termin ważności</span><span class="v">${DATA.idExp || '—'}</span></div>
+    </div>
+  `);
+});
+
+$('infoBtn').addEventListener('click', ()=>{
+  openPanel('Informacje', `
+    <div class="p-card">
+      <div class="row"><span class="k">Dokument</span><span class="v">mDowód</span></div>
+      <div class="row"><span class="k">Status</span><span class="v" style="color:#2e7d32">Dokument ważny</span></div>
+      <div class="row"><span class="k">Weryfikacja</span><span class="v">QR / kod 6-cyfrowy</span></div>
+    </div>
+    <p style="font-size:12px;color:#6b7280;line-height:1.5;padding:0 4px">mDowód to elektroniczny dokument tożsamości. Można nim potwierdzić tożsamość w urzędzie, banku, sądzie i u notariusza.</p>
+  `);
+});
+
+document.querySelectorAll('nav.bottom button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.bottom button').forEach(b=> b.classList.remove('active'));
+    btn.classList.add('active');
+    if(btn.dataset.nav === 'more'){
+      openPanel('Więcej', `
+        <div class="action-btn" id="editMore">
+          <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></div>
+          <span class="label">Edytuj dane</span>
+          <svg class="chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+        <div class="action-btn" id="clearMore">
+          <div class="icon"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></div>
+          <span class="label">Wyczyść dane</span>
+          <svg class="chevron" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+      `);
+      $('editMore').addEventListener('click', ()=>{
+        closePanel();
+        fillFormFromData();
+        showSetup();
+      });
+      $('clearMore').addEventListener('click', ()=>{
+        closePanel();
+        $('clearBtn').click();
+        showSetup();
+      });
+    }
+  });
+});
+
+/* QR / KOD */
+function drawQR(canvas, seedStr){
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width, cells = 21, cell = size / cells;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,size,size);
+  let h = 2166136261;
+  for(let i=0;i<seedStr.length;i++){
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h,16777619) >>> 0;
+  }
+  const rnd = ()=>{ h = (Math.imul(h,1664525)+1013904223) >>> 0; return h; };
+  ctx.fillStyle = '#0b0f14';
+  for(let y=0;y<cells;y++)
+    for(let x=0;x<cells;x++)
+      if(rnd()%100 < 46) ctx.fillRect(x*cell,y*cell,cell,cell);
+  const marker = (ox,oy)=>{
+    ctx.fillStyle='#0b0f14'; ctx.fillRect(ox*cell,oy*cell,7*cell,7*cell);
+    ctx.fillStyle='#fff'; ctx.fillRect((ox+1)*cell,(oy+1)*cell,5*cell,5*cell);
+    ctx.fillStyle='#0b0f14'; ctx.fillRect((ox+2)*cell,(oy+2)*cell,3*cell,3*cell);
+  };
+  marker(0,0); marker(cells-7,0); marker(0,cells-7);
+  ctx.fillStyle='#0b0f14';
+  for(let i=8;i<cells-8;i+=2){
+    ctx.fillRect(i*cell,6*cell,cell,cell);
+    ctx.fillRect(6*cell,i*cell,cell,cell);
+  }
+}
+function sixDigits(seed){
+  let h = 0;
+  for(let i=0;i<seed.length;i++) h = (h*31 + seed.charCodeAt(i)) >>> 0;
+  let c = '';
+  for(let i=0;i<6;i++){
+    h = (h*1664525 + 1013904223) >>> 0;
+    c += (h % 10).toString();
+  }
+  return c;
+}
+
+/* ZAPIS / ODCZYT */
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify({ DATA, PHOTO })); } catch(e){}
+}
+function load(){
+  try {
+    const r = localStorage.getItem(KEY);
+    return r ? JSON.parse(r) : null;
+  } catch(e){ return null; }
+}
+function fillFormFromData(){
+  if(!DATA) return;
+  $('f-name').value = DATA.name || '';
+  $('f-surname').value = DATA.surname || '';
+  if(DATA.dob) $('f-dob').value = DATA.dob;
+  $('f-sex').value = DATA.sex || 'M';
+  $('f-city').value = DATA.city || '';
+  $('f-street').value = DATA.street || '';
+  if(PHOTO){
+    $('photoPrev').classList.add('has-image');
+    $('photoPrev').innerHTML = `<img src="${PHOTO}" alt="">`;
+  }
+  updateProgress();
+  refreshPesel();
+}
+function sanitizeSaved(data){
+  if(!data) return null;
+  if(!data.pesel || data.pesel.includes('NaN') || !/^\d{11}$/.test(data.pesel)){
+    const fixed = makePesel(data.dob, data.sex || 'M');
+    if(fixed !== '—') data.pesel = fixed;
+  }
+  if(!data.dobPL || data.dobPL.includes('NaN')){
+    data.dobPL = datePL(data.dob);
+  }
+  return data;
+}
+
+/* START */
+(function init(){
+  const s = load();
+  if(s && s.DATA){
+    DATA = sanitizeSaved(s.DATA);
+    PHOTO = s.PHOTO || null;
+    fillFormFromData();
+    renderCard();
+    showCard();
+  } else {
+    showSetup();
+  }
+})();
+</script>
+</body>
+</html>
